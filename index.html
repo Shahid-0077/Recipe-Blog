@@ -1,0 +1,235 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Masala & Mughlai — Indian Recipe Blog</title>
+  <meta name="description" content="Masala & Mughlai: Indian recipes, user submissions, ratings and search. Browse by region, course and tags." />
+  <style>
+    :root{
+      --bg:#fffaf6; --card:#ffffff; --accent:#b91c1c; --accent2:#f59e0b; --muted:#6b6b6b; --radius:12px; --max:1100px; font-family:Inter, system-ui, -apple-system, 'Segoe UI', Roboto, Arial;
+    }
+    *{box-sizing:border-box}
+    body{margin:0;background:var(--bg);color:#0f1724}
+    a{color:var(--accent)}
+    .wrap{max-width:var(--max);margin:28px auto;padding:18px}
+    header{display:flex;align-items:center;justify-content:space-between;gap:12px}
+    .brand{display:flex;align-items:center;gap:12px}
+    .logo{width:64px;height:64px;border-radius:12px;background:linear-gradient(135deg,var(--accent),#ef4444);display:grid;place-items:center;color:white;font-weight:800}
+    h1{margin:0;font-size:20px}
+    nav{display:flex;gap:8px;align-items:center}
+    .btn{padding:8px 12px;border-radius:10px;border:0;background:var(--accent);color:white;cursor:pointer}
+    .secondary{background:transparent;border:1px solid rgba(185,28,28,0.08);color:var(--accent)}
+
+    .hero{display:flex;gap:18px;align-items:center;margin-top:18px}
+    .hero h2{margin:0}
+    .muted{color:var(--muted)}
+
+    .grid{display:grid;grid-template-columns:1fr 320px;gap:18px;margin-top:18px}
+    .card{background:var(--card);padding:16px;border-radius:var(--radius);box-shadow:0 8px 24px rgba(2,6,23,0.04)}
+
+    /* Recipes list */
+    .filters{display:flex;gap:8px;flex-wrap:wrap}
+    .chip{padding:8px 10px;border-radius:999px;border:1px solid #f0e7e7;background:#fff;font-size:14px;cursor:pointer}
+    .recipes{display:grid;grid-template-columns:repeat(2,1fr);gap:12px}
+    .recipe{display:flex;gap:12px;border-radius:10px;overflow:hidden;border:1px solid #f3e9e9}
+    .thumb{width:140px;height:96px;background:#fff1ed;display:grid;place-items:center;font-weight:800}
+    .r-body{padding:10px}
+    .rating{color:var(--accent2);font-weight:700}
+
+    /* Sidebar */
+    .sidebar .section{margin-bottom:12px}
+    .tags{display:flex;flex-wrap:wrap;gap:8px}
+    .tag{padding:6px 8px;border-radius:8px;background:#fff8f0;border:1px solid #fff0e6}
+
+    /* Recipe modal */
+    .modal{position:fixed;inset:0;display:none;align-items:center;justify-content:center;background:rgba(2,6,23,0.5);padding:18px}
+    .panel{width:min(1000px,98%);max-height:90vh;overflow:auto;background:var(--card);border-radius:12px;padding:18px}
+
+    footer{margin-top:26px;text-align:center;color:var(--muted);font-size:13px}
+
+    @media (max-width:980px){
+      .recipes{grid-template-columns:1fr}
+      .grid{grid-template-columns:1fr}
+      .hero{flex-direction:column;align-items:flex-start}
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <div class="brand">
+        <div class="logo">M&M</div>
+        <div>
+          <h1>Masala & Mughlai</h1>
+          <div class="muted" style="font-size:13px">Indian recipes, flavours & home cooks</div>
+        </div>
+      </div>
+      <nav>
+        <button class="secondary" onclick="scrollTo('recipes')">Recipes</button>
+        <button class="secondary" onclick="scrollTo('submit')">Submit</button>
+        <button class="btn" onclick="scrollTo('about')">About</button>
+      </nav>
+    </header>
+
+    <section class="hero">
+      <div>
+        <h2>Simple Indian recipes — tested in home kitchens</h2>
+        <p class="muted">Browse by region, course, ingredients or search for a quick weeknight recipe.</p>
+        <div style="margin-top:10px;display:flex;gap:8px">
+          <input id="search" placeholder="Search recipes, e.g. paneer butter masala" style="padding:10px;border-radius:8px;border:1px solid #f0e7e7;width:420px" />
+          <button class="btn" onclick="doSearch()">Search</button>
+        </div>
+      </div>
+      <div style="width:260px">
+        <div style="height:140px;border-radius:10px;background:linear-gradient(180deg,#fff,#fff7f6);display:grid;place-items:center;font-weight:800;color:var(--accent)">Weekly picks</div>
+        <div style="margin-top:10px;display:grid;gap:8px">
+          <div style="height:56px;border-radius:8px;background:#fff8f0"></div>
+          <div style="height:56px;border-radius:8px;background:#fff8f0"></div>
+        </div>
+      </div>
+    </section>
+
+    <div class="grid">
+      <main>
+        <div id="recipes" class="card">
+          <div style="display:flex;justify-content:space-between;align-items:center">
+            <h2 style="margin:0">Recipes</h2>
+            <div class="muted">Total: <span id="totalCount">0</span></div>
+          </div>
+
+          <div style="margin-top:12px" class="filters" id="filterBar">
+            <!-- category chips populated by JS -->
+          </div>
+
+          <div id="list" class="recipes" style="margin-top:12px"></div>
+          <div style="margin-top:12px;text-align:center"><button class="secondary" onclick="loadMore()">Load more</button></div>
+        </div>
+
+        <div id="recipeModal" class="modal" role="dialog" aria-modal="true">
+          <div class="panel" id="panelContent"></div>
+        </div>
+
+        <div id="submit" class="card" style="margin-top:16px">
+          <h2 style="margin-top:0">Submit a Recipe</h2>
+          <p class="muted">Share your family recipe — submissions are community-reviewed (demo).</p>
+          <form id="submitForm" onsubmit="submitRecipe(event)">
+            <label class="muted">Your name</label>
+            <input name="author" required style="width:100%;padding:8px;border-radius:8px;border:1px solid #f0e7e7" />
+            <label class="muted" style="margin-top:8px">Recipe title</label>
+            <input name="title" required style="width:100%;padding:8px;border-radius:8px;border:1px solid #f0e7e7" />
+            <label class="muted" style="margin-top:8px">Region / Cuisine</label>
+            <input name="region" placeholder="e.g. Punjabi, Konkan, South Indian" style="width:100%;padding:8px;border-radius:8px;border:1px solid #f0e7e7" />
+            <label class="muted" style="margin-top:8px">Course</label>
+            <select name="course" style="width:100%;padding:8px;border-radius:8px;border:1px solid #f0e7e7">
+              <option>Starter</option><option>Main</option><option>Side</option><option>Dessert</option><option>Snack</option>
+            </select>
+            <label class="muted" style="margin-top:8px">Ingredients (comma separated)</label>
+            <input name="ingredients" placeholder="eg. onions, tomatoes, paneer" style="width:100%;padding:8px;border-radius:8px;border:1px solid #f0e7e7" />
+            <label class="muted" style="margin-top:8px">Steps</label>
+            <textarea name="steps" rows="5" required style="width:100%;padding:8px;border-radius:8px;border:1px solid #f0e7e7"></textarea>
+            <div style="margin-top:10px;display:flex;gap:8px">
+              <button class="btn" type="submit">Submit</button>
+              <button class="secondary" type="reset">Reset</button>
+            </div>
+            <div id="submitMsg" class="muted" style="margin-top:8px"></div>
+          </form>
+        </div>
+      </main>
+
+      <aside class="sidebar">
+        <div class="card section">
+          <h3 style="margin-top:0">Categories</h3>
+          <div id="categoriesList" style="display:flex;flex-direction:column;gap:6px;margin-top:8px"></div>
+        </div>
+
+        <div class="card section" style="margin-top:12px">
+          <h3 style="margin-top:0">Popular Tags</h3>
+          <div class="tags" id="tagsList"></div>
+        </div>
+
+        <div class="card section" style="margin-top:12px">
+          <h3 style="margin-top:0">Top Rated</h3>
+          <div id="topRated" style="margin-top:8px"></div>
+        </div>
+
+        <div class="card section" style="margin-top:12px">
+          <h3 style="margin-top:0">About</h3>
+          <p class="muted">Masala & Mughlai is a demo Indian recipe blog. Recipe submissions and ratings are stored locally in your browser (demo).</p>
+        </div>
+      </aside>
+    </div>
+
+    <footer>
+      <div>© <span id="year"></span> Masala & Mughlai — Recipe blog (demo)</div>
+    </footer>
+  </div>
+
+  <script>
+    // Sample recipes dataset
+    const SAMPLE = [
+      {id:'r1',title:'Paneer Butter Masala',author:'HomeChef A',region:'Punjabi',course:'Main',ingredients:['paneer','tomato','butter'],steps:'Cook tomato base, add paneer and cream.',rating:4.7,tags:['vegetarian','restaurant-style']},
+      {id:'r2',title:'Masala Dosa',author:'Dosa Amma',region:'South Indian',course:'Main',ingredients:['rice','urad dal','potato'],steps:'Ferment batter, prepare potato masala, cook dosa.',rating:4.8,tags:['breakfast','fermented']},
+      {id:'r3',title:'Gajar ka Halwa',author:'Nani',region:'North Indian',course:'Dessert',ingredients:['carrot','milk','ghee'],steps:'Slow-cook carrots with milk and sugar.',rating:4.6,tags:['dessert','festive']},
+      {id:'r4',title:'Kolkata Mishti Doi',author:'BongKitchen',region:'Bengali',course:'Dessert',ingredients:['milk','jaggery','yogurt'],steps:'Reduce milk to khoya, ferment with jaggery and yogurt.',rating:4.5,tags:['dessert','traditional']}
+    ];
+
+    // LocalStorage keys
+    const REC_KEY = 'mm_recipes_v1';
+    const RAT_KEY = 'mm_ratings_v1';
+
+    function loadRecipes(){ try{ const stored = JSON.parse(localStorage.getItem(REC_KEY) || 'null'); return stored ? stored.concat(SAMPLE) : SAMPLE.slice(); }catch(e){return SAMPLE.slice(); } }
+    function saveUserRecipes(userList){ localStorage.setItem(REC_KEY, JSON.stringify(userList)); }
+
+    function loadUserRecipes(){ try{ return JSON.parse(localStorage.getItem(REC_KEY)) || []; }catch(e){return []; } }
+
+    function loadRatings(){ try{ return JSON.parse(localStorage.getItem(RAT_KEY)) || {}; }catch(e){return {}; } }
+    function saveRatings(obj){ localStorage.setItem(RAT_KEY, JSON.stringify(obj)); }
+
+    let recipes = loadRecipes(); let userRecipes = loadUserRecipes(); let ratings = loadRatings();
+    let shown = 4; // pagination
+
+    function renderFilters(){ const cats = Array.from(new Set(recipes.map(r=>r.course))); const area = document.getElementById('filterBar'); area.innerHTML=''; cats.forEach(c=>{ const b = document.createElement('button'); b.className='chip'; b.textContent = c; b.onclick = ()=> { renderList(recipes.filter(r=> r.course===c)); }; area.appendChild(b); }); const all = document.createElement('button'); all.className='chip'; all.textContent='All'; all.onclick = ()=> renderList(recipes); area.prepend(all); }
+
+    function renderList(list=recipes){ const container = document.getElementById('list'); container.innerHTML=''; document.getElementById('totalCount').textContent = list.length; list.slice(0,shown).forEach(r=>{ const el = document.createElement('article'); el.className='recipe'; const avg = getAvgRating(r.id,r.rating); el.innerHTML = `
+        <div class="thumb">${r.title.split(' ').slice(0,2).map(s=>s[0]).join('')}</div>
+        <div class="r-body">
+          <div style="display:flex;justify-content:space-between"><div style="font-weight:700">${r.title}</div><div class="rating">${avg.toFixed(1)} ★</div></div>
+          <div class="muted" style="margin-top:6px">${r.region} • ${r.course} • By ${r.author}</div>
+          <p class="muted" style="margin-top:8px">${r.ingredients.slice(0,4).join(', ')}${r.ingredients.length>4? '...':''}</p>
+          <div style="margin-top:8px;display:flex;gap:8px"><button class="secondary" onclick="openRecipe('${r.id}')">View</button><button class="btn" onclick="rateRecipePrompt('${r.id}')">Rate</button></div>
+        </div>
+      `; container.appendChild(el); }); renderTopRated(); }
+
+    function getAvgRating(id,base=0){ const r = ratings[id] || []; if(r.length===0) return base || 0; const s = r.reduce((a,b)=>a+b,0); return (s/r.length + (base||0))/ (base?2:1); }
+
+    function openRecipe(id){ const r = recipes.find(x=>x.id===id); if(!r) return; const panel = document.getElementById('panelContent'); panel.innerHTML = `<h2 style="margin-top:0">${r.title}</h2><div class="muted">${r.region} • ${r.course} • By ${r.author}</div><div style="margin-top:12px"><strong>Ingredients</strong><ul>${r.ingredients.map(i=>'<li>'+i+'</li>').join('')}</ul></div><div style="margin-top:8px"><strong>Steps</strong><div style="margin-top:6px">${escapeHtml(r.steps).replace(/\n/g,'<br/>')}</div></div><div style="margin-top:12px;display:flex;gap:8px"><button class="btn" onclick="rateRecipePrompt('${r.id}')">Rate this recipe</button><button class="secondary" onclick="closeModal()">Close</button></div>`; document.getElementById('recipeModal').style.display='flex'; }
+    function closeModal(){ document.getElementById('recipeModal').style.display='none'; }
+
+    function rateRecipePrompt(id){ const v = prompt('Rate 1 (low) to 5 (high) — enter a number'); const n = Number(v); if(!n || n<1 || n>5){ alert('Invalid rating'); return; } ratings[id] = ratings[id] || []; ratings[id].push(n); saveRatings(ratings); renderList(); alert('Thanks for rating!'); }
+
+    function submitRecipe(e){ e.preventDefault(); const f = e.target; const author = f.author.value.trim(); const title = f.title.value.trim(); const region = f.region.value.trim() || 'Home'; const course = f.course.value; const ingredients = f.ingredients.value.split(',').map(s=>s.trim()).filter(Boolean); const steps = f.steps.value.trim(); if(!author||!title||!steps) { document.getElementById('submitMsg').textContent='Please complete required fields.'; return; } const id = 'u' + Date.now(); const newRec = {id,title,author,region,course,ingredients,steps,rating:0,tags:[]}; userRecipes.push(newRec); saveUserRecipes(userRecipes); recipes = loadRecipes(); renderFilters(); renderList(); f.reset(); document.getElementById('submitMsg').textContent = 'Thanks! Your recipe was added (stored locally).'; }
+
+    function doSearch(){ const q = document.getElementById('search').value.trim().toLowerCase(); if(!q) { renderList(recipes); return; } const list = recipes.filter(r=> (r.title + r.ingredients.join(' ') + r.region + r.course).toLowerCase().includes(q)); renderList(list); }
+
+    function loadMore(){ shown += 4; renderList(); }
+
+    function renderTopRated(){ const container = document.getElementById('topRated'); container.innerHTML=''; const sorted = recipes.slice().sort((a,b)=> getAvgRating(b.id,b.rating)-getAvgRating(a.id,a.rating)).slice(0,3); sorted.forEach(r=>{ const div = document.createElement('div'); div.style.marginBottom='8px'; div.innerHTML = `<div style="font-weight:700">${r.title}</div><div class="muted">${getAvgRating(r.id,r.rating).toFixed(1)} ★ • ${r.region}</div>`; container.appendChild(div); }); }
+
+    function renderTags(){ const tags = Array.from(new Set(recipes.flatMap(r=> r.tags || []))); const el = document.getElementById('tagsList'); el.innerHTML=''; tags.forEach(t=>{ const s = document.createElement('span'); s.className='tag'; s.textContent = t; s.onclick = ()=> renderList(recipes.filter(r=> (r.tags||[]).includes(t))); el.appendChild(s); }); }
+
+    function renderTopUI(){ renderFilters(); renderList(); renderTags(); document.getElementById('year').textContent = new Date().getFullYear(); }
+
+    function renderTopRated(){ const container = document.getElementById('topRated'); container.innerHTML=''; const sorted = recipes.slice().sort((a,b)=> getAvgRating(b.id,b.rating)-getAvgRating(a.id,a.rating)).slice(0,3); sorted.forEach(r=>{ const div = document.createElement('div'); div.style.marginBottom='8px'; div.innerHTML = `<div style="font-weight:700">${r.title}</div><div class="muted">${getAvgRating(r.id,r.rating).toFixed(1)} ★ • ${r.region}</div>`; container.appendChild(div); }); }
+
+    // Small helpers
+    function escapeHtml(str){ return String(str).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+
+    // Init
+    recipes = loadRecipes(); userRecipes = loadUserRecipes(); ratings = loadRatings(); renderTopUI();
+
+    // Close modal on background click
+    window.addEventListener('click', e=>{ if(e.target.id==='recipeModal') closeModal(); });
+  </script>
+</body>
+</html>
